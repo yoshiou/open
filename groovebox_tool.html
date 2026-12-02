@@ -25,12 +25,16 @@
  #kbInfo,#kbHint{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 案内文は縮むだけ(折り返して演奏領域の高さを変えない) */
  #kbRange{flex:none;position:relative;height:16px;margin:2px 0 4px;background:#2a2d38;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
  #kbWin{position:absolute;top:0;bottom:0;background:#5b8cffaa;border-radius:6px}
- #kbBox{flex:1;min-height:0;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+ #kbStage{flex:1;min-height:0;position:relative}
+ #kbBox{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
  #kbBox *{pointer-events:none}
  #kbBox .w{position:absolute;background:#f4f4f6;border:1px solid #888;border-radius:0 0 6px 6px;color:#555;font-size:11px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
  #kbBox .b{position:absolute;background:#222;border:1px solid #000;border-radius:0 0 5px 5px;z-index:2}
  #kbBox .p{position:absolute;border-radius:10px;background:#2a2d38;border:1px solid #666;display:flex;align-items:center;justify-content:center;font-size:clamp(11px,3vmin,18px)}
  #kbBox .on{background:#5b8cff} #kbBox .w.on{color:#fff}
+ #kbPanel{position:absolute;z-index:15;box-sizing:border-box;background:#1b1d25;border:1px solid #444;border-radius:10px;padding:6px 8px;overflow:auto}
+ #kbPanel button,#kbPanel select{min-height:34px;padding:2px 8px;font-size:13px;margin:0} #kbPanel .pr{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;align-items:center} #kbPanel .pr b{font-size:11px;color:#9aa;min-width:4.2em;font-weight:normal} #kbPanel .pv{font-size:12px;min-width:4.5em;text-align:center}
+ #kbPanel button.on{background:#5b8cff;color:#fff} #kbPanel button.ci{outline:2px solid #fa0} #pnState{font-size:12px;color:#aab;margin-bottom:2px}
  #kbCfg{position:absolute;right:6px;top:44px;z-index:20;background:#1f2129;border:1px solid #555;border-radius:10px;padding:10px 12px;width:min(440px,calc(100% - 12px));max-height:calc(100% - 52px);overflow:auto;box-shadow:0 6px 24px #000a}
  #kbCfg label{display:inline-block;margin:4px 12px 4px 0} .cfgsec{border-top:1px solid #444;margin-top:10px;padding-top:8px}
  #kbFsExit{position:fixed;right:8px;top:8px;z-index:30;min-height:36px;padding:4px 12px;opacity:.85}
@@ -46,17 +50,19 @@
 <section id="tabPlay">
  <div id="kbBar">
   <button id="kbDn" title="1オクターブ下へ">◀</button><b id="kbOct">C3 – C5</b><button id="kbUp" title="1オクターブ上へ">▶</button>
-  <button id="kbOff">全OFF</button><button id="kbFull">全画面</button><button id="kbCfgBtn">設定</button>
+  <button id="kbPanelBtn" hidden>操作</button><button id="kbOff">全OFF</button><button id="kbFull">全画面</button><button id="kbCfgBtn">設定</button>
   <small id="kbInfo"></small><small id="kbHint"></small>
  </div>
  <div id="kbRange"><div id="kbWin"></div></div>
- <div id="kbBox" class="dis"></div>
+ <div id="kbStage"><div id="kbBox" class="dis"></div><div id="kbPanel" hidden><div id="pnState"></div><div id="pnBody"></div></div></div>
  <div id="kbCfg" hidden>
   <b>演奏の設定</b> <button id="cfgClose" style="min-height:32px;padding:2px 10px">閉じる</button><br>
   <label>1段のオクターブ数 <select id="cfgOct"><option value="auto" selected>自動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
   <label>段数 <select id="cfgRows"><option value="auto" selected>自動</option><option value="1">1段</option><option value="2">2段</option><option value="3">3段</option></select></label>
   <label>パッドの位置 <select id="cfgPad"><option value="auto" selected>自動</option><option value="left">左</option><option value="right">右</option><option value="top">上</option><option value="bottom">下</option><option value="none">なし</option></select></label>
   <label>指をすべらせる <select id="cfgGlide"><option value="off" selected>しない</option><option value="on">する(グリッサンド)</option></select></label>
+  <label>操作パネル <select id="cfgPanel"><option value="auto" selected>自動</option><option value="right">右</option><option value="bottom">下</option><option value="none">なし</option></select></label>
+  <label>パッドの動き <select id="cfgPadsrc"><option value="dev" selected>本体と同じ</option><option value="drums">ドラム固定</option></select></label>
   <label>強弱 <select id="kbVel"><option value="pos" selected>押した位置</option><option value="fix">固定</option></select></label>
   <label>PCのキーボード <select id="cfgPc"><option value="on" selected>使う</option><option value="off">使わない</option></select></label>
   <button id="cfgReset" style="min-height:32px;padding:2px 10px">初期設定に戻す</button><br>
@@ -116,15 +122,23 @@
 </div>
 <script>
 const $=id=>document.getElementById(id); const log=s=>{$('log').textContent+=s+'\n';try{toast(s)}catch(_){}};
-let port,reader,writer,verStr='',kbVer=false,rx=new Uint8Array(0); const enc=new TextEncoder();
+let port,reader,writer,verStr='',kbVer=false,kbVer6=false,rx=new Uint8Array(0); const enc=new TextEncoder();
 const cat=(a,b)=>{const c=new Uint8Array(a.length+b.length);c.set(a);c.set(b,a.length);return c};
-async function fill(n){while(rx.length<n){const {value,done}=await reader.read(); if(done) throw new Error('切断されました'); rx=cat(rx,value)}}
+// 受信は pumpStart() が1か所で読み続けて rx に溜める。待つ側は「溜まるのを待つ」だけ(問い合わせがタイムアウトしても、遅れて来た返事を二重に読んだり取りこぼしたりしない)
+let rxErr=null,rxWait=[];
+const rxWake=()=>{const w=rxWait;rxWait=[];w.forEach(f=>f())};
+function pumpStart(){rxErr=null;const rd=reader;(async()=>{try{for(;;){const {value,done}=await rd.read();if(rd!==reader)return;if(done){rxErr=new Error('切断されました');break}rx=cat(rx,value);rxWake()}}catch(e){if(rd===reader)rxErr=e}rxWake()})()}
+async function fill(n){while(rx.length<n){if(rxErr)throw rxErr;await new Promise(r=>rxWait.push(r))}}
+const rxTimed=ms=>new Promise(r=>{const t=setTimeout(r,ms);if(t&&t.unref)t.unref();rxWait.push(()=>{clearTimeout(t);r()})});
 async function readBytes(n){await fill(n);const r=rx.slice(0,n);rx=rx.slice(n);return r}
 async function readLine(){for(;;){const i=rx.indexOf(10); if(i>=0){const s=new TextDecoder().decode(rx.slice(0,i)).trim();rx=rx.slice(i+1);return s} await fill(rx.length+1)}}
 async function send(x){await writer.write(typeof x==='string'?enc.encode(x):x)}
-let busy=0;
-async function cmdGet(c){busy++;try{rx=new Uint8Array(0);await send(c+'\n');const h=(await readLine()).split(' ');if(h[0]!==c)throw new Error('応答エラー: '+h.join(' '));return await readBytes(parseInt(h[1]))}finally{busy--}}
-async function cmdPut(c,data){busy++;try{rx=new Uint8Array(0);await send(c+' '+data.length+'\n');await send(data);const r=await readLine();if(r!=='OK')throw new Error('機器からの応答: '+r)}finally{busy--}}
+let busy=0,devBusy=0,devQ=Promise.resolve();
+// devReq(line,期待する形,ms): 1つずつ順番に送り、期待する形の行が来るまで読み捨てる。転送中(busy)なら 'busy' で断る。タイムアウトは 'timeout'(受信は取り消しではなく待つだけ)
+function devReq(line,re,ms){const run=async()=>{if(busy||!writer)throw new Error('busy');devBusy++;try{await send(line+'\n');const end=Date.now()+ms;for(;;){const i=rx.indexOf(10);if(i>=0){const t=new TextDecoder().decode(rx.slice(0,i)).trim();rx=rx.slice(i+1);if(re.test(t))return t;continue}if(rxErr)throw rxErr;const left=end-Date.now();if(left<=0)throw new Error('timeout');await rxTimed(left)}}finally{devBusy--}};const p=devQ.then(run,run);devQ=p.catch(()=>{});return p}
+const devIdle=async()=>{while(devBusy)await new Promise(r=>{const t=setTimeout(r,4);if(t&&t.unref)t.unref()})};
+async function cmdGet(c){busy++;try{await devIdle();rx=new Uint8Array(0);await send(c+'\n');const h=(await readLine()).split(' ');if(h[0]!==c)throw new Error('応答エラー: '+h.join(' '));return await readBytes(parseInt(h[1]))}finally{busy--}}
+async function cmdPut(c,data){busy++;try{await devIdle();rx=new Uint8Array(0);await send(c+' '+data.length+'\n');await send(data);const r=await readLine();if(r!=='OK')throw new Error('機器からの応答: '+r)}finally{busy--}}
 function save(bytes,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:type||'application/octet-stream'}));a.download=name;a.click()}
 const ts=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');
 function enable(on){v2sConn=on;if(typeof v2sUpd==='function')v2sUpd();['bBackup','bRestore','bSong','bLoad','bMidi','bWav','bMidiIn','bLyrGet','bLyrSet'].forEach(i=>$(i).disabled=!on);$('kbBox').classList.toggle('dis',!(on&&kbVer));kbConn=on;kbHintUpd();wlSet(curTab==='Play'&&on)}
@@ -165,10 +179,10 @@ class UsbSer{
     return this.wq}
 }
 async function handshake(){
-  rx=new Uint8Array(0);await send('V\n');const v=await readLineT(4000);
+  rx=new Uint8Array(0);pumpStart();await send('V\n');const v=await readLineT(4000);
   if(!/^GBX/.test(v))throw new Error('GROOVE BOX ではない機器です ('+v+')');
   verStr=v;$('st').textContent=' 接続OK: '+v;enable(true);const ver=parseInt(v.split(' ')[1])||1;
-  if(ver<2){$('bWav').disabled=true;log('この機器のファームは WAV書き出しに未対応です (GBX 2 以上が必要)')}$('bMidiIn').disabled=ver<3;$('bLyrGet').disabled=$('bLyrSet').disabled=ver<4;kbVer=ver>=3;$('kbBox').classList.toggle('dis',!kbVer);log('接続しました ('+v+')')}
+  if(ver<2){$('bWav').disabled=true;log('この機器のファームは WAV書き出しに未対応です (GBX 2 以上が必要)')}$('bMidiIn').disabled=ver<3;$('bLyrGet').disabled=$('bLyrSet').disabled=ver<4;kbVer=ver>=3;kbVer6=ver>=6;$('kbBox').classList.toggle('dis',!kbVer);log('接続しました ('+v+')');devStart()}
 $('bConn').onclick=async()=>{try{
   if(!navigator.serial)throw new Error('このブラウザは Web Serial に未対応です。右の「WebUSB」ボタンを使ってください');
   port=await navigator.serial.requestPort();await port.open({baudRate:115200});writer=port.writable.getWriter();reader=port.readable.getReader();await handshake()}catch(e){log('接続失敗: '+e.message)}};
@@ -217,7 +231,7 @@ async function renderWav(loops,tailMs,onProg){
 $('bWavStop').onclick=()=>{wavAbort=true;$('bWavStop').disabled=true;log('中止しています…')};
 $('bWav').onclick=async()=>{
   const loops=+$('wLoops').value,tail=+$('wTail').value,norm=$('wNorm').checked,pg=$('wProg');
-  busy++;let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(_){}enable(false);$('bWavStop').disabled=false;pg.hidden=false;pg.value=0;$('wAud').hidden=true;log('録音を開始します… (機器のスピーカーから曲が流れます)');
+  busy++;await devIdle();let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(_){}enable(false);$('bWavStop').disabled=false;pg.hidden=false;pg.value=0;$('wAud').hidden=true;log('録音を開始します… (機器のスピーカーから曲が流れます)');
   try{
     const r=await renderWav(loops,tail,(g,e)=>{pg.max=Math.max(e,g);pg.value=g;$('st').textContent=' 録音中 '+(g/32000).toFixed(1)+' / '+(e/32000).toFixed(1)+' 秒'});
     if(!r){log('中止しました');return}
@@ -234,6 +248,7 @@ $('bWav').onclick=async()=>{
 // ---- MIDIコントローラー入力 (Web MIDI) -> 機器へ "M <status> <d1> <d2>" を転送 ----
 let midiAcc=null,midiOn=false;
 const rawSend=(a,b,c)=>{if(busy||!writer)return;send('M '+a+' '+b+' '+c+'\n').catch(()=>{})};          // 機器へMIDIメッセージ転送(バイナリ転送中は止める)
+const rawLine=l=>{if(busy||!writer)return;send(l+'\n').catch(()=>{})};      // 応答のない1行(P)
 const midiSend=(a,b,c)=>{if(midiOn)rawSend(a,b,c)};
 function midiMsg(e){
   const d=e.data;if(!d||d.length<2)return;const st=d[0];if(st>=0xF0)return;                       // システムメッセージ(クロック等)は無視
@@ -253,14 +268,14 @@ $('bMidiIn').onclick=async()=>{
 //  配置は演奏領域(#kbBox)の大きさから playLayout() が座標で決める(鍵の幅・段数・パッドの位置)。
 //  指は領域全体で受けて、座標から hitTest() で鍵/パッドを決める(複数指・グリッサンドもこれで処理する)。
 const KB_TARGET=44,KB_MINW=28,KB_MAXOCT=9,KB_PADS=[['KICK',36],['SNARE',38],['HAT',42],['OPEN',46],['TOM',45],['CLAP',39],['PERC',56],['CRASH',49]],KB_WHITE=[0,2,4,5,7,9,11],KB_BLK=[1,1,0,1,1,1,0];
-const KB_DEF={oct:'auto',rows:'auto',pad:'auto',glide:'off',pc:'on',vel:'pos',base:48};
-const KB_OK={oct:['auto','1','2','3','4','5','6','7','8'],rows:['auto','1','2','3'],pad:['auto','left','right','top','bottom','none'],glide:['off','on'],pc:['on','off'],vel:['pos','fix']};
+const KB_DEF={oct:'auto',rows:'auto',pad:'auto',glide:'off',pc:'on',vel:'pos',panel:'auto',padsrc:'dev',base:48};
+const KB_OK={oct:['auto','1','2','3','4','5','6','7','8'],rows:['auto','1','2','3'],pad:['auto','left','right','top','bottom','none'],glide:['off','on'],pc:['on','off'],vel:['pos','fix'],panel:['auto','right','bottom','none'],padsrc:['dev','drums']};
 const KB_LO=12,KB_HI=120;                                                                     // 表示する音域の下限/上限(MIDIノート。12=C0 120=C8)
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 function kbClean(o){const c=Object.assign({},KB_DEF);if(o&&typeof o==='object'){for(const k in KB_OK)if(KB_OK[k].includes(String(o[k])))c[k]=String(o[k]);if(Number.isFinite(+o.base))c.base=+o.base}c.base=clampN(Math.round(c.base/12)*12,KB_LO,KB_HI);return c}
 const kbName=n=>['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][n%12]+(Math.floor(n/12)-1);
 // 演奏領域 W x H(px)にパッドと鍵盤を置く。戻り値は全て座標(領域の左上が原点)。段は下から j=0,1,2(下の段が低い音。上の段は下の段の続き)
-function playLayout(W,H,c){
+function playLayoutCore(W,H,c){
   c=kbClean(c);const target=KB_TARGET,GAP=6,RGAP=4,K=c.oct==='auto'?0:+c.oct;   // K: 1段のオクターブ数の指定(0=自動)
   const place=p=>{
     if(p==='none')return{pad:null,kb:{x:0,y:0,w:W,h:H}};
@@ -285,25 +300,37 @@ function playLayout(W,H,c){
     for(let i=0;i<nw-1;i++)if(KB_BLK[i%7])keys.push({note:base+12*Math.floor(i/7)+KB_WHITE[i%7]+1,black:true,row:j,x:kb.x+(i+1)*ww-ww*.31,y,w:ww*.62,h:rh*.62})}
   const pads=[];
   if(a.pad){const p=a.pad,cw=(p.w-GAP*(p.cols-1))/p.cols,ch=(p.h-GAP*(p.rows-1))/p.rows;
-    KB_PADS.forEach(([name,note],i)=>pads.push({name,note,x:p.x+(i%p.cols)*(cw+GAP),y:p.y+Math.floor(i/p.cols)*(ch+GAP),w:cw,h:ch}))}
+    KB_PADS.forEach(([name,note],i)=>pads.push({name,note,idx:i,x:p.x+(i%p.cols)*(cw+GAP),y:p.y+Math.floor(i/p.cols)*(ch+GAP),w:cw,h:ch}))}
   return{W,H,pos,cut,padRect:a.pad,kbRect:kb,rows,k,nw,ww,rh,lo,hi:keys.reduce((m,x)=>Math.max(m,x.note),0),span,keys,pads}}
+// 操作パネル(GBX 6): 演奏領域 W x H を 鍵盤+パッドの領域(box)と操作パネル(panel)に分ける。panel='right'/'bottom'/'drawer'(引き出し=鍵盤の上に重ねる。鍵盤の配置は変えない)/'none'
+// 戻り値は鍵盤とパッドの座標(box の左上が原点)に、box(演奏領域の中での位置)・panel(位置)・panelMode を足したもの。panelOn=false(GBX 5 以前)ならパネルなし=今までと同じ
+function playLayout(W,H,c,panelOn){
+  c=kbClean(c);const GAP=6,mk=(mode,pr,bx)=>{const L=playLayoutCore(bx.w,bx.h,c);L.box=bx;L.panel=pr;L.panelMode=mode;return L};
+  if(!panelOn||c.panel==='none')return mk('none',null,{x:0,y:0,w:W,h:H});
+  let side=c.panel==='auto'?(W>=900&&W>=1.25*H?'right':'drawer'):c.panel;
+  if(side==='right'){const pw=Math.round(clampN(.24*W,240,320));if(W-pw-GAP>=420)return mk('right',{x:W-pw,y:0,w:pw,h:H},{x:0,y:0,w:W-pw-GAP,h:H});side='drawer'}
+  if(side==='bottom'){const ph=Math.round(clampN(.32*H,150,240));if(H-ph-GAP>=220)return mk('bottom',{x:0,y:H-ph,w:W,h:ph},{x:0,y:0,w:W,h:H-ph-GAP});side='drawer'}
+  const pw=Math.round(clampN(.5*W,240,Math.max(240,Math.min(340,W))));return mk('drawer',{x:Math.max(0,W-pw),y:0,w:Math.min(pw,W),h:H},{x:0,y:0,w:W,h:H})}
 function hitTest(L,x,y){                                                                      // 座標 -> 鍵/パッド。黒鍵を先に調べる。f = 押した高さ(0=上 1=下)
   if(!L)return null;
   const inr=(r)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;
   for(const k of L.keys)if(k.black&&inr(k))return{kind:'key',note:k.note,f:(y-k.y)/k.h};
   for(const k of L.keys)if(!k.black&&inr(k))return{kind:'key',note:k.note,f:(y-k.y)/k.h};
-  for(const p of L.pads)if(inr(p))return{kind:'pad',note:p.note,f:(y-p.y)/p.h};
+  for(const p of L.pads)if(inr(p))return{kind:'pad',note:p.note,idx:p.idx,f:(y-p.y)/p.h};
   return null}
 let cfg=kbClean(null),PL=null,kbConn=false;const kbHeld=new Map(),kbEls=new Map();             // kbHeld: 指/キーのid -> {kind,note,off:[status,note]|null}  kbEls: 'key60'/'pad36' -> 要素
 function kbSave(){try{if(typeof localStorage!=='undefined')localStorage.setItem('gbx_play',JSON.stringify(cfg))}catch(_){}}
 function kbLoad(){try{if(typeof localStorage!=='undefined'){const s=localStorage.getItem('gbx_play');if(s)cfg=kbClean(JSON.parse(s))}}catch(_){cfg=kbClean(null)}}
-const KB_UI={oct:'cfgOct',rows:'cfgRows',pad:'cfgPad',glide:'cfgGlide',pc:'cfgPc',vel:'kbVel'};
+const KB_UI={oct:'cfgOct',rows:'cfgRows',pad:'cfgPad',glide:'cfgGlide',pc:'cfgPc',vel:'kbVel',panel:'cfgPanel',padsrc:'cfgPadsrc'};
 function kbUiSet(){for(const k in KB_UI)$(KB_UI[k]).value=cfg[k]}
 const kbVelOf=f=>cfg.vel==='fix'?100:Math.round(30+97*clampN(f,0,1));                         // 上=30 下=127
 function kbMark(kind,note,on){const e=kbEls.get(kind+note);if(e)e.classList[on?'add':'remove']('on')}
-function kbRelease(id){const h=kbHeld.get(id);if(!h)return;kbHeld.delete(id);if(![...kbHeld.values()].some(v=>v.kind===h.kind&&v.note===h.note))kbMark(h.kind,h.note,false);if(h.off)rawSend(h.off[0],h.off[1],0)}
-function kbPressAt(id,h){kbRelease(id);rawSend(h.kind==='pad'?0x99:0x90,h.note,h.v||kbVelOf(h.f));kbMark(h.kind,h.note,true);kbHeld.set(id,{kind:h.kind,note:h.note,off:h.kind==='pad'?null:[0x80,h.note]})}
-function kbPanic(){for(const id of [...kbHeld.keys()])kbRelease(id);pcHeld.clear();rawSend(176,123,0)}   // 押しっぱなし音を全部止める
+function kbRelease(id){const h=kbHeld.get(id);if(!h)return;kbHeld.delete(id);if(![...kbHeld.values()].some(v=>v.kind===h.kind&&v.note===h.note))kbMark(h.kind,h.note,false);if(h.dev)rawLine('P '+h.idx+' 0');else if(h.off)rawSend(h.off[0],h.off[1],0)}
+const padDev=()=>kbVer6&&cfg.padsrc==='dev';       // GBX 6: パッドは本体と同じ動き(P 命令)
+function kbPressAt(id,h){kbRelease(id);
+  if(h.kind==='pad'&&padDev()){rawLine('P '+h.idx+' 1');kbMark(h.kind,h.note,true);kbHeld.set(id,{kind:'pad',note:h.note,idx:h.idx,dev:true,off:null});return}
+  rawSend(h.kind==='pad'?0x99:0x90,h.note,h.v||kbVelOf(h.f));kbMark(h.kind,h.note,true);kbHeld.set(id,{kind:h.kind,note:h.note,off:h.kind==='pad'?null:[0x80,h.note]})}
+function kbPanic(){for(const id of [...kbHeld.keys()])kbRelease(id);pcHeld.clear();rawSend(176,123,0);if(fxMask){fxMask=0;pnFxUpd();devSet('fx',0)}}   // 押しっぱなし音を全部止める
 const kbOn=()=>kbVer&&!busy;
 function kbLabel(){
   $('kbOct').textContent=kbName(cfg.base)+' – '+kbName(PL?PL.hi:cfg.base+24);
@@ -311,12 +338,13 @@ function kbLabel(){
   const w=$('kbWin');if(PL){w.style.left=((cfg.base-KB_LO)/(KB_HI-KB_LO)*100)+'%';w.style.width=(PL.span/(KB_HI-KB_LO)*100)+'%'}}
 function kbHintUpd(){$('kbHint').textContent=kbVer?'':(kbConn?'この機器のファームはタッチ演奏に未対応です':'未接続: 「接続」を押し、機器はGROOVE BOXを開いてください')}
 function kbRelayout(){                                                                        // 演奏領域の大きさに合わせて鍵とパッドを作り直す(画面サイズ・設定・タブ切替・全画面のたびに)
-  const box=$('kbBox'),r=box.getBoundingClientRect?box.getBoundingClientRect():null;
+  const box=$('kbBox'),st=$('kbStage'),rs=st&&st.getBoundingClientRect?st.getBoundingClientRect():null,rb=box.getBoundingClientRect?box.getBoundingClientRect():null;
+  const r=rs&&rs.width>=100&&rs.height>=100?rs:rb;       // 本物のブラウザでは stage を測る(box はパネルのぶん縮むので)。stage が測れない環境(テストのモック)では box
   if(!r||!(r.width>=100&&r.height>=100)){kbLabel();return false}
-  PL=playLayout(r.width,r.height,cfg);cfg.base=PL.lo;box.innerHTML='';kbEls.clear();
+  const pOn=kbVer6&&kbConn;PL=playLayout(r.width,r.height,cfg,pOn);cfg.base=PL.lo;box.innerHTML='';kbEls.clear();pnLayout();
   const add=(cls,o,txt,kind)=>{const e=document.createElement('div'),s=e.style;e.className=cls;s.left=o.x.toFixed(1)+'px';s.top=o.y.toFixed(1)+'px';s.width=o.w.toFixed(1)+'px';s.height=o.h.toFixed(1)+'px';e.dataset.note=o.note;if(txt)e.textContent=txt;box.appendChild(e);kbEls.set(kind+o.note,e)};
   PL.keys.forEach(k=>add(k.black?'b':'w',k,!k.black&&k.note%12===0?kbName(k.note):'','key'));
-  PL.pads.forEach(p=>add('p',p,p.name,'pad'));
+  PL.pads.forEach(p=>add('p',p,padLabel(p),'pad'));
   for(const h of kbHeld.values())kbMark(h.kind,h.note,true);
   kbLabel();return true}
 function kbShift(d){cfg.base=clampN(cfg.base+d,KB_LO,KB_HI-(PL?PL.span:24));if(!kbRelayout())kbLabel();kbSave()}
@@ -343,6 +371,59 @@ function pcDown(e){
   pcHeld.set(e.code,'pc:'+e.code);kbPressAt('pc:'+e.code,{kind:'key',note:n,f:.7,v:100})}
 function pcUp(e){const id=pcHeld.get(e.code);if(id){pcHeld.delete(e.code);kbRelease(id)}}
 if(document.addEventListener){document.addEventListener('keydown',pcDown);document.addEventListener('keyup',pcUp)}
+// ---- 操作パネル(GBX 6): 本体の状態を Q で追いかけ、ボタンは T で「本体のボタンと同じ処理」をさせる。パッドは P(本体の物理パッドと同じ動き) ----
+//  名前表は本体のソース(tables.h SCNAME / b3_groove.ino FXL・PM・MIXN)と一致をテストで守る
+const SC_NAMES=['MAJOR','MINOR','DORIAN','MIXOLYD','PENT MAJ','PENT MIN','BLUES','HARM MIN','MIYAKO JP','YO JP','IN JP','RYUKYU JP','PELOG BALI','HIJAZ ARAB','BHAIRAV IN','WHOLE TONE','HUNGARIAN','LYDIAN','PHRYGIAN'];
+const FX_NAMES=['DLY','FLT','REV','DST','CRS','DUB','-DR','-BS'],PM_NAMES=['DRUMS','KEYS','SPLIT','SAMPLES','SMP KEYS'],TR_NAMES=['DRUM','BASS','CHRD','LEAD'],RT_NAMES=['BASS','CHRD','LEAD'];
+let devQs=null,devNames=null,devNameKey='',devFails=0,devTimer=null,fxMask=0,panelOpen=false,pnBuilt=false;const devTouch={},pnBtns={},pnEl={};
+function parseQ(l){const m={};String(l).split(' ').slice(1).forEach(t=>{const i=t.indexOf('=');if(i>0)m[t.slice(0,i)]=t.slice(i+1)});
+  const n=k=>m[k]===undefined?NaN:+m[k],L=k=>m[k]===undefined?[]:m[k].split(',').map(Number);
+  return{gb:n('gb'),rm:n('rm')||0,pg:n('pg'),pl:n('pl'),rec:n('rec'),rt:n('rt'),ci:n('ci'),pm:n('pm'),sc:n('sc'),oc:n('oc'),arp:n('arp'),mu:n('mu'),so:n('so'),fx:n('fx'),bpm:n('bpm'),ov:n('ov'),ps:n('ps'),pn:n('pn'),ky:n('ky'),sp:n('sp'),v:L('v'),in:L('in'),sb:n('sb'),sk:n('sk')}}
+const qOk=()=>!!(devQs&&devQs.gb===1&&!devQs.rm),qv=(k,d)=>qOk()?devQs[k]:d;
+// 楽観的に画面へ先に反映(触ってから600msは、本体から来た同じ項目の値で上書きしない)
+function devOpt(k,v){const q=devQs;if(!q||q.gb!==1)return;const f=k==='play'?'pl':(k==='vol'?'v':(k==='inst'?'in':k));devTouch[f]=Date.now();if(k==='vol')q.v[v[0]]=v[1];else if(k==='inst')q.in[v[0]]=v[1];else q[f]=v[0]}
+function devSet(key,...vals){if(!kbVer6||!writer)return Promise.resolve(false);devOpt(key,vals);panelSync();
+  return devReq(['T',key,...vals].join(' '),/^(OK|ERR)/,1200).then(r=>{if(r!=='OK'){toast('機器: '+r);for(const k in devTouch)delete devTouch[k]}return r==='OK'}).catch(e=>{toast('操作できませんでした ('+e.message+')');for(const k in devTouch)delete devTouch[k];return false})}
+async function devPoll(){if(!kbVer6||!kbConn||busy||curTab!=='Play')return;
+  try{const q=parseQ(await devReq('Q',/^Q /,800));devFails=0;
+    if(!devQs||q.gb!==1||devQs.gb!==1)devQs=q;else{const now=Date.now();for(const k in q){const tk=devTouch[k];if(tk&&now-tk<600)continue;devQs[k]=q[k]}}
+    if(q.gb===1&&!q.rm){const nk=[q.pm,q.sc,q.oc,q.ky,q.sb].join();if(nk!==devNameKey){const r=await devReq('QP',/^(QP |ERR)/,800);if(r.startsWith('QP ')){devNames=r.slice(3).split(',').map(x=>x.replace(/_/g,' '));devNameKey=nk;padLabels()}}}
+    panelSync()}catch(e){devFails++;if(devFails===3){devQs=null;panelSync()}}}
+function devSched(){clearTimeout(devTimer);if(rxErr||!kbVer6)return;devTimer=setTimeout(async()=>{await devPoll();devSched()},devFails>=3?700:250);if(devTimer&&devTimer.unref)devTimer.unref()}
+function devStart(){if(!kbVer6)return;devFails=0;devQs=null;devNames=null;devNameKey='';pnBuild();devSched();kbRelayout();panelSync()}
+const padLabel=p=>padDev()?((devNames&&devNames[p.idx])||('P'+(p.idx+1))):p.name;
+function padLabels(){if(!PL)return;for(const p of PL.pads){const e=kbEls.get('pad'+p.note);if(e)e.textContent=padLabel(p)}}
+function pnLayout(){const box=$('kbBox'),pn=$('kbPanel'),L=PL;if(!L)return;
+  const bs=box.style;bs.left=L.box.x+'px';bs.top=L.box.y+'px';bs.width=L.box.w+'px';bs.height=L.box.h+'px';
+  const on=!!L.panel,drawer=L.panelMode==='drawer';pn.hidden=!on||(drawer&&!panelOpen);
+  if(on){const s=pn.style;s.left=L.panel.x+'px';s.top=L.panel.y+'px';s.width=L.panel.w+'px';s.height=L.panel.h+'px'}
+  $('kbPanelBtn').hidden=!(on&&drawer)}
+function pnFxUpd(){for(let i=0;i<8;i++){const b=pnBtns['fx'+i];if(b)b.classList.toggle('on',!!(fxMask&(1<<i)))}}
+function panelSync(){const q=devQs,ok=qOk();
+  $('pnState').textContent=!kbVer6?'':(!q?'本体に問い合わせ中…':(q.gb!==1?'本体でGROOVE BOXを開いてください':(q.rm?'WAV書き出し中(操作できません)':(q.sp?'試聴中 ':'')+'ページ'+(q.pg+1)+' ・ 小節 '+(Math.floor(q.ps/16)+1)+'/'+q.pn+' ・ KEY '+['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][q.ky%12])));
+  if(!pnBuilt)return;
+  for(const k in pnBtns)pnBtns[k].disabled=!ok;pnEl.sc.disabled=!ok;
+  const on=(k,f)=>pnBtns[k].classList.toggle('on',!!f);
+  pnBtns.play.textContent=ok&&q.pl?'■ 停止':'▶ 再生';on('play',ok&&q.pl);on('rec',ok&&q.rec);pnBtns.rec.classList.toggle('ci',!!(ok&&q.ci));on('arp',ok&&q.arp);
+  for(let i=0;i<3;i++)on('rt'+i,ok&&q.rt===i);for(let i=0;i<5;i++)on('pm'+i,ok&&q.pm===i);
+  for(let j=0;j<4;j++){on('mu'+j,ok&&(q.mu>>j)&1);on('so'+j,ok&&(q.so>>j)&1)}
+  if(ok){pnEl.sc.value=String(q.sc);pnEl.oc.textContent='OCT '+(q.oc>0?'+':'')+q.oc;pnEl.bpm.textContent='BPM '+q.bpm;pnEl.ov.textContent='VOL '+q.ov}pnFxUpd()}
+function pnBuild(){if(pnBuilt)return;pnBuilt=true;const body=$('pnBody');
+  const row=(lab)=>{const r=document.createElement('div');r.className='pr';if(lab){const b=document.createElement('b');b.textContent=lab;r.appendChild(b)}body.appendChild(r);return r};
+  const btn=(r,key,txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.dataset.pn=key;b.onclick=fn;r.appendChild(b);pnBtns[key]=b;return b};
+  const lab=(r,key,txt)=>{const b=document.createElement('span');b.textContent=txt;b.className='pv';r.appendChild(b);pnEl[key]=b};
+  let r=row();btn(r,'play','▶ 再生',()=>devSet('play',qv('pl',0)?0:1));btn(r,'rec','● REC',()=>devSet('rec',qv('rec',0)?0:1));btn(r,'arp','ARP',()=>devSet('arp',qv('arp',0)?0:1));
+  r=row('REC先');RT_NAMES.forEach((n,i)=>btn(r,'rt'+i,n,()=>devSet('rt',i)));
+  r=row('パッド');PM_NAMES.forEach((n,i)=>btn(r,'pm'+i,n,()=>devSet('pm',i)));
+  r=row('スケール');const sel=document.createElement('select');SC_NAMES.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;sel.appendChild(o)});sel.onchange=()=>devSet('sc',+sel.value);r.appendChild(sel);pnEl.sc=sel;
+  btn(r,'ocD','OCT−',()=>devSet('oc',clampN(qv('oc',0)-1,-1,1)));lab(r,'oc','OCT 0');btn(r,'ocU','OCT＋',()=>devSet('oc',clampN(qv('oc',0)+1,-1,1)));
+  r=row('ミュート');TR_NAMES.forEach((n,j)=>btn(r,'mu'+j,n,()=>devSet('mu',qv('mu',0)^(1<<j))));
+  r=row('ソロ');TR_NAMES.forEach((n,j)=>btn(r,'so'+j,n,()=>devSet('so',qv('so',0)^(1<<j))));
+  r=row('ライブFX');FX_NAMES.forEach((n,i)=>{const b=btn(r,'fx'+i,n,null);const dn=e=>{if(e&&e.preventDefault)e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}fxMask|=1<<i;pnFxUpd();devSet('fx',fxMask)};
+    const up=()=>{if(!(fxMask&(1<<i)))return;fxMask&=~(1<<i);pnFxUpd();devSet('fx',fxMask)};b.addEventListener('pointerdown',dn);['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,up))});
+  r=row('テンポ');[['bpm-10',-10],['bpm-1',-1]].forEach(([k,d])=>btn(r,k,String(d),()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200))));lab(r,'bpm','BPM');[['bpm+1',1],['bpm+10',10]].forEach(([k,d])=>btn(r,k,'+'+d,()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200))));
+  r=row('音量');btn(r,'ovD','−',()=>devSet('ov',clampN(qv('ov',11)-1,0,16)));lab(r,'ov','VOL');btn(r,'ovU','＋',()=>devSet('ov',clampN(qv('ov',11)+1,0,16)));
+  $('kbPanelBtn').onclick=()=>{panelOpen=!panelOpen;pnLayout()}}
 // ---- タブ / 全画面 / 画面を消さない / 通知 ----
 const TABS=['Play','Songs','Lyrics','Export','Log'];let curTab='Play',fsOn=false,wl=null;
 async function wlSet(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');if(wl&&wl.addEventListener)wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const w=wl;wl=null;await w.release()}}catch(_){wl=null}}
@@ -360,7 +441,7 @@ if(document.addEventListener){
   document.addEventListener('visibilitychange',()=>{if(document.hidden){kbPanic();wlSet(false)}else if(curTab==='Play'&&kbConn)wlSet(true)});
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsOn)kbFs(false)})}
 if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',kbRelayout);window.addEventListener('orientationchange',()=>setTimeout(kbRelayout,100));window.addEventListener('blur',kbPanic)}
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>kbRelayout()).observe($('kbBox'));
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>kbRelayout()).observe($('kbStage'));
 kbLoad();kbUiSet();kbHintUpd();kbLabel();kbRelayout();
 
 // ---- 歌詞: かな <-> 機器のコード (bd_voice.ino の KROWS と同じ。コード= 子音番号*5+母音(0あ 1い 2う 3え 4お) / 250=ー 251=っ 252=、 253=ん) ----
