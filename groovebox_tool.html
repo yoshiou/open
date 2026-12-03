@@ -40,10 +40,14 @@
  #kbPanel .pr{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;align-items:center} #kbPanel .pr b{font-size:13px;color:#dbe3f5;font-weight:700;min-width:5.2em}
  #kbPanel .pv{font-size:13px;min-width:4.6em;text-align:center;color:#f2f6ff;font-weight:700}
  #kbPanel .pb{--c:#c8cfdd;--ct:#101218;min-height:32px;padding:3px 9px;font-size:14px;margin:0;background:#262b38;color:var(--c);border:1px solid var(--c);border-radius:6px;cursor:pointer}
- #kbPanel .pb.on{background:var(--c);color:var(--ct);font-weight:800;box-shadow:inset 0 0 0 2px #ffffff55} #kbPanel .pb.on::before{content:'\25CF\00a0'}
+ #kbPanel .pb.on{background:var(--c);color:var(--ct);font-weight:800;box-shadow:inset 0 0 0 2px #ffffff55}
  #kbPanel .pb:disabled{opacity:.45;cursor:default} #kbPanel .pb.ci{outline:2px solid #ffb020}
  .t-drum{--c:#ff9f43;--ct:#1d1000} .t-bass{--c:#4aa3ff;--ct:#00101f} .t-chrd{--c:#4cd48a;--ct:#00240f} .t-lead{--c:#ff6fb1;--ct:#33001a} .t-play{--c:#35d0d0;--ct:#002626} .t-fx{--c:#b58cff;--ct:#1a0033} .t-smp{--c:#f2ea4e;--ct:#1f1d00} .t-rec{--c:#ff7272;--ct:#120000} .t-ctl{--c:#c8cfdd;--ct:#101218}
- #kbPanel .pr b.tl{color:var(--c)} #kbPanel .ps{flex:1 1 74px;min-width:64px;max-width:150px;height:22px;accent-color:var(--c);margin:0}
+ #kbPanel .pr b.tl{color:var(--c)}
+ /* 1行に収める行(fit): 項目の幅は文字数に比例(style.flex)・折り返さず、横スクロールも出さない。格子の行(grid): ミキサーとFXつまみは列を固定 */
+ #kbPanel{--fitfs:13px} #kbPanel .pr.fit{flex-wrap:nowrap;gap:2px} #kbPanel .pr.fit>b{flex:0 0 49px;font-size:11px;min-width:0;overflow:hidden;white-space:nowrap} #kbPanel .pr.fit>.pb{min-width:0;padding:3px 1px;font-size:var(--fitfs);overflow:hidden;white-space:nowrap;text-overflow:clip} #kbPanel .pr.fit>.pv{min-width:0;font-size:var(--fitfs);white-space:nowrap}
+ #kbPanel .pr.grid{display:grid;grid-template-columns:52px minmax(0,1fr) 22px minmax(0,1fr) 30px;gap:4px;align-items:center} #kbPanel .pr.grid.knob{grid-template-columns:52px minmax(0,1fr) 40px}
+ #kbPanel .pr.grid>b{min-width:0;white-space:nowrap;overflow:hidden} #kbPanel .pr.grid>.ps{width:100%;max-width:none;min-width:0} #kbPanel .pr.grid>.pv{min-width:0;font-size:13px;white-space:nowrap} #kbPanel .ps{flex:1 1 74px;min-width:64px;max-width:150px;height:22px;accent-color:var(--c);margin:0}
  #kbPanel .pl{display:flex;flex-wrap:wrap;gap:4px;max-height:150px;overflow:auto;margin-top:4px} #kbPanel .pl .pb{min-height:30px;font-size:13px;padding:2px 7px} #kbPanel .ptabs{margin:4px 0}
  #kbCfg{position:absolute;right:6px;top:44px;z-index:20;background:#1f2129;border:1px solid #555;border-radius:10px;padding:10px 12px;width:min(440px,calc(100% - 12px));max-height:calc(100% - 52px);overflow:auto;box-shadow:0 6px 24px #000a}
  #kbCfg label{display:inline-block;margin:4px 12px 4px 0} .cfgsec{border-top:1px solid #444;margin-top:10px;padding-top:8px}
@@ -319,10 +323,10 @@ function playLayout(W,H,c,panelOn,hint){
   c=kbClean(c);const GAP=6,mk=(mode,pr,bx)=>{const L=playLayoutCore(bx.w,bx.h,c);L.box=bx;L.panel=pr;L.panelMode=mode;return L};
   if(!panelOn||c.panel==='none')return mk('none',null,{x:0,y:0,w:W,h:H});
   let side=c.panel==='auto'?(W>=900&&W>=1.25*H?'right':'drawer'):c.panel;
-  if(side==='right'){const pw=Math.round(clampN(.26*W,260,340));if(W-pw-GAP>=420)return mk('right',{x:W-pw,y:0,w:pw,h:H},{x:0,y:0,w:W-pw-GAP,h:H});side='drawer'}
+  if(side==='right'){const pw=Math.round(clampN(.26*W,280,340));if(W-pw-GAP>=420)return mk('right',{x:W-pw,y:0,w:pw,h:H},{x:0,y:0,w:W-pw-GAP,h:H});side='drawer'}
   if(side==='bottom'){const ph=Math.round(clampN(hint>0?hint:300,150,.45*H));       // 下: 中身の高さ(hint=実測)に合わせる。画面の45%まで
     if(H-ph-GAP>=220)return mk('bottom',{x:0,y:H-ph,w:W,h:ph},{x:0,y:0,w:W,h:H-ph-GAP});side='drawer'}
-  const pw=Math.round(clampN(.5*W,260,Math.max(260,Math.min(340,W))));return mk('drawer',{x:Math.max(0,W-pw),y:0,w:Math.min(pw,W),h:H},{x:0,y:0,w:W,h:H})}
+  const pw=Math.round(clampN(.5*W,280,Math.max(280,Math.min(340,W))));return mk('drawer',{x:Math.max(0,W-pw),y:0,w:Math.min(pw,W),h:H},{x:0,y:0,w:W,h:H})}
 function hitTest(L,x,y){                                                                      // 座標 -> 鍵/パッド。黒鍵を先に調べる。f = 押した高さ(0=上 1=下)
   if(!L)return null;
   const inr=(r)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;
@@ -386,6 +390,7 @@ if(document.addEventListener){document.addEventListener('keydown',pcDown);docume
 // ---- 操作パネル(GBX 6): 本体の状態を Q で追いかけ、ボタンは T で「本体のボタンと同じ処理」をさせる。パッドは P(本体の物理パッドと同じ動き) ----
 //  名前表は本体のソース(tables.h SCNAME / b3_groove.ino FXL・PM・MIXN)と一致をテストで守る
 const SC_NAMES=['MAJOR','MINOR','DORIAN','MIXOLYD','PENT MAJ','PENT MIN','BLUES','HARM MIN','MIYAKO JP','YO JP','IN JP','RYUKYU JP','PELOG BALI','HIJAZ ARAB','BHAIRAV IN','WHOLE TONE','HUNGARIAN','LYDIAN','PHRYGIAN'];
+const PM_TC=['drum','play','play','smp','smp'],FX_TC=['fx','fx','fx','fx','fx','fx','drum','bass'];      // パッド種別とライブFXの色(DRUMS=ドラム / KEYS・SPLIT=パッドの鍵盤 / SAMPLES・SMP KEYS=サンプル。-DR=ドラムを抜く / -BS=ベースを抜く)
 const MIX_NAMES=['DRUM','BASS','CHRD','LEAD','PAD'],MIX_TC=['drum','bass','chrd','lead','play'],FXK_NAMES=['DIST','CRSH','FILT','DLY','D.TM','REV'],FXK_MAX=[3,3,8,4,3,4],DTN=['1/16','1/8','1/8.','1/4'],WIDEN=['OFF','DLY','DLY+REV'],PANN=['L2','L1','C','R1','R2'];     // MIXページとFXページの名前・範囲(本体の MIXN / FXN / FXMAX / DTN / WIDEN / PANN と一致をテストで守る)
 const FX_NAMES=['DLY','FLT','REV','DST','CRS','DUB','-DR','-BS'],PM_NAMES=['DRUMS','KEYS','SPLIT','SAMPLES','SMP KEYS'],TR_NAMES=['DRUM','BASS','CHRD','LEAD'],RT_NAMES=['BASS','CHRD','LEAD'];
 // 音色・キット・サンプルの名前とカテゴリ(tables.h の INST / INST_CAT / ICATN / KNAME / KIT_CAT / KCATN と samples.h の SMPNAME から。一致はテストで守る。番号は本体に保存される番号)
@@ -408,14 +413,18 @@ async function devPoll(){if(!kbVer6||!kbConn||busy||curTab!=='Play')return;
     if(q.gb===1&&!q.rm){const nk=[q.pm,q.sc,q.oc,q.ky,q.sb].join();if(nk!==devNameKey){const r=await devReq('QP',/^(QP |ERR)/,800);if(r.startsWith('QP ')){devNames=r.slice(3).split(',').map(x=>x.replace(/_/g,' '));devNameKey=nk;padLabels()}}}
     panelSync()}catch(e){devFails++;if(devFails===3){devQs=null;panelSync()}}}
 function devSched(){clearTimeout(devTimer);if(rxErr||!kbVer6)return;devTimer=setTimeout(async()=>{await devPoll();devSched()},devFails>=3?700:250);if(devTimer&&devTimer.unref)devTimer.unref()}
-function devStart(){if(!kbVer6)return;devFails=0;devQs=null;devNames=null;devNameKey='';toneInit=false;pnBuild();devSched();kbRelayout();panelSync()}
+function devStart(){if(!kbVer6)return;devFails=0;devQs=null;devNames=null;devNameKey='';toneInit=false;devSmp=null;pnBuild();devSched();kbRelayout();panelSync();devAskSmp(0)}
+// サンプルの数と名前を本体に聞く(samples.h を作り直しても、ツールを変えなくてよい)。失敗したら2回までやり直す
+function devAskSmp(n){devReq('QS',/^QS /,1500).then(r=>{smpSet(r.slice(3).split(',').map(x=>x.replace(/_/g,' ')))}).catch(()=>{if(n<2&&kbVer6){const t=setTimeout(()=>devAskSmp(n+1),1500);if(t&&t.unref)t.unref()}})}
 const padLabel=p=>padDev()?((devNames&&devNames[p.idx])||('P'+(p.idx+1))):p.name;
 function padLabels(){if(!PL)return;for(const p of PL.pads){const e=kbEls.get('pad'+p.note);if(e)e.textContent=padLabel(p)}}
 function pnLayout(){const box=$('kbBox'),pn=$('kbPanel'),L=PL;if(!L)return;
   const bs=box.style;bs.left=L.box.x+'px';bs.top=L.box.y+'px';bs.width=L.box.w+'px';bs.height=L.box.h+'px';
   const on=!!L.panel,drawer=L.panelMode==='drawer';pn.hidden=!on||(drawer&&!panelOpen);pn.className=on?'pm-'+L.panelMode:'';
+  if(on){const fs=pnFitFs(L.panelMode==='bottom'?300:L.panel.w-32)+'px';if(pn.style.setProperty)pn.style.setProperty('--fitfs',fs);else pn.style['--fitfs']=fs}
   if(on){const s=pn.style;s.left=L.panel.x+'px';s.top=L.panel.y+'px';s.width=L.panel.w+'px';s.height=L.panel.h+'px'}
   $('kbPanelBtn').hidden=!(on&&drawer)}
+const pnFitFs=w=>clampN(Math.floor(w*0.05),11,14);       // 1行に収める行のボタンの文字サイズ: 使える幅(パネル幅-余白-スクロールバー)から決める。幅が狭いほど小さく(11〜14px)
 let pnHint=0,pnRe=0;
 function pnMeasure(){if(!PL||PL.panelMode!=='bottom'||$('kbPanel').hidden||pnRe>=2)return;const h=($('pnBody').offsetHeight||0)+($('pnState').offsetHeight||0)+24;   // 下配置: 中身の高さに合わせてパネルの高さを決める(余白とスクロールを減らす)
   if(h>40&&Math.abs(h-pnHint)>6){pnHint=h;pnRe++;kbRelayout();pnRe=0}}
@@ -430,7 +439,7 @@ function panelSync(){const q=devQs,ok=qOk();
   pnBtns.play.textContent=ok&&q.pl?'■ 停止':'▶ 再生';on('play',ok&&q.pl);on('rec',ok&&q.rec);pnBtns.rec.classList.toggle('ci',!!(ok&&q.ci));on('arp',ok&&q.arp);
   for(let i=0;i<3;i++)on('rt'+i,ok&&q.rt===i);for(let i=0;i<5;i++)on('pm'+i,ok&&q.pm===i);
   for(let j=0;j<4;j++){on('mu'+j,ok&&(q.mu>>j)&1);on('so'+j,ok&&(q.so>>j)&1)}
-  if(ok){pnEl.sc.value=String(q.sc);pnEl.oc.textContent='OCT '+(q.oc>0?'+':'')+q.oc;pnEl.bpm.textContent='BPM '+q.bpm;pnEl.ov.textContent='VOL '+q.ov}pnFxUpd();
+  if(ok){pnEl.sc.value=String(q.sc);pnEl.oc.textContent=(q.oc>0?'+':'')+q.oc;pnEl.bpm.textContent=String(q.bpm);pnEl.ov.textContent=String(q.ov)}pnFxUpd();
   if(ok&&!toneInit){toneInit=true;for(let i=0;i<6;i++)if(q['in'][i]>=0)toneCat[i]=toneCatTab(i)[q['in'][i]];toneRender()}else toneMark()}
 // ---- 音色の選択(B-2/B-3): 枠 → カテゴリのタブ → 一覧。選ぶと T inst のあと T pv で本体が試聴する(SOUNDページと同じ音) ----
 //  枠 0=DRUM(キット) 1=BASS 2=CHRD 3=LEAD 4=PKIT(キット) 5=PKEY / 6=サンプル(T sk)。ボタンの色は枠のトラックに連動(TONE_TC)
@@ -438,7 +447,9 @@ function panelSync(){const q=devQs,ok=qOk();
 const TONE_SLOTS=['DRUM','BASS','CHRD','LEAD','PKIT','PKEY','SAMPLE'],TONE_TC=['drum','bass','chrd','lead','play','play','smp'],toneKit=s=>s===0||s===4;
 const toneCats=s=>toneKit(s)?KCATN:ICATN,toneNames=s=>toneKit(s)?KIT_NAMES:INST_NAMES,toneCatTab=s=>toneKit(s)?KIT_CAT:INST_CAT;
 const toneList=(s,c)=>{const r=[];toneCatTab(s).forEach((x,n)=>{if(x===c)r.push(n)});return r};     // 表示順=カテゴリ内の番号順(本体のSOUNDページと同じ)
-const smpBanks=()=>Math.max(1,Math.ceil(SMP_NAMES.length/8));let smpPage=0;
+let devSmp=null,smpPage=0;const smpList=()=>devSmp||SMP_NAMES;     // 本体の QS が答えたサンプル名。答えが無い(古いファーム)ときだけ、ツールに埋め込んだ名前(リポジトリの samples.h)
+const smpBanks=()=>Math.max(1,Math.ceil(smpList().length/8));
+function smpSet(list){devSmp=list&&list.length?list:null;smpPage=Math.min(smpPage,smpBanks()-1);if(pnBuilt)toneRender()}
 const toneCur=()=>toneSlot===6?qv('sk',-1):(qOk()&&devQs['in']?devQs['in'][toneSlot]:-1);
 function toneSet(s,n){const p=s===6?devSet('sk',n):devSet('inst',s,n);return p.then(ok=>ok?devSet('pv',s===6?8:s):false)}
 function toneBank(b){smpPage=b;return devSet('sb',b).then(ok=>ok?devSet('pv',7):false).then(r=>{toneRender();return r})}
@@ -448,28 +459,28 @@ function toneRender(){if(!pnBuilt)return;const s=toneSlot,cr=pnEl.toneCats,ls=pn
   TONE_SLOTS.forEach((n,i)=>pnBtns['ts'+i].classList.toggle('on',i===s));cr.innerHTML='';ls.innerHTML='';pnTone.cats=[];pnTone.items=[];
   const item=(n,txt)=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.dataset.n=String(n);b.onclick=()=>toneSet(s,n);ls.appendChild(b);pnTone.items.push(b)};
   const tab=(c,txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.dataset.c=String(c);b.onclick=fn;cr.appendChild(b);pnTone.cats.push(b)};
-  if(s===6){const nb=smpBanks();cr.hidden=nb<2;for(let b=0;b<nb&&nb>1;b++)tab(b,(b*8+1)+'-'+Math.min(b*8+8,SMP_NAMES.length),()=>toneBank(b));
-    for(let k=smpPage*8;k<Math.min(smpPage*8+8,SMP_NAMES.length);k++)item(k,SMP_NAMES[k])}
+  if(s===6){const nb=smpBanks();cr.hidden=nb<2;for(let b=0;b<nb&&nb>1;b++)tab(b,(b*8+1)+'-'+Math.min(b*8+8,smpList().length),()=>toneBank(b));
+    for(let k=smpPage*8;k<Math.min(smpPage*8+8,smpList().length);k++)item(k,smpList()[k])}
   else{cr.hidden=false;toneCats(s).forEach((cn,c)=>tab(c,cn,()=>{toneCat[s]=c;toneRender()}));toneList(s,toneCat[s]).forEach(n=>item(n,toneNames(s)[n]))}
   toneMark()}
 function toneSlotSel(i){toneSlot=i;if(i<6&&qOk()&&devQs['in']&&devQs['in'][i]>=0)toneCat[i]=toneCatTab(i)[devQs['in'][i]];if(i===6)smpPage=Math.min(smpBanks()-1,Math.floor(Math.max(0,qv('sk',0))/8));toneRender()}
 function pnBuild(){if(pnBuilt)return;pnBuilt=true;const body=$('pnBody');
   const sec=(title,cls)=>{const d=document.createElement('div');d.className='psec '+(cls||'');const h=document.createElement('div');h.className='pst';h.textContent=title;d.appendChild(h);body.appendChild(d);return d};
-  const row=(par,lab,tc)=>{const r=document.createElement('div');r.className='pr';if(lab){const b=document.createElement('b');b.textContent=lab;if(tc)b.className='tl t-'+tc;r.appendChild(b)}par.appendChild(r);return r};
-  const btn=(r,key,txt,fn,tc)=>{const b=document.createElement('button');b.textContent=txt;b.className='pb t-'+tc;b.dataset.pn=key;b.onclick=fn;r.appendChild(b);pnBtns[key]=b;return b};
-  const lab=(r,key,txt)=>{const b=document.createElement('span');b.textContent=txt;b.className='pv';r.appendChild(b);pnEl[key]=b};
+  const row=(par,lab,tc,cls)=>{const r=document.createElement('div');r.className='pr'+(cls?' '+cls:'');if(lab){const b=document.createElement('b');b.textContent=lab;if(tc)b.className='tl t-'+tc;r.appendChild(b)}par.appendChild(r);return r};
+  const btn=(r,key,txt,fn,tc)=>{const b=document.createElement('button');b.textContent=txt;b.className='pb t-'+tc;b.dataset.pn=key;b.onclick=fn;if(/\bfit\b/.test(r.className))b.style.flex=Math.max(2,String(txt).length)+' 1 0';r.appendChild(b);pnBtns[key]=b;return b};
+  const lab=(r,key,txt)=>{const b=document.createElement('span');b.textContent=txt;b.className='pv';if(/\bfit\b/.test(r.className))b.style.flex=Math.max(2,String(txt).length)+' 1 0';r.appendChild(b);pnEl[key]=b};
   // 演奏(パッド・鍵盤まわりはシアン系、トラックに属するものはトラックの色)
   let S=sec('演奏','s-play'),r=row(S);btn(r,'play','▶ 再生',()=>devSet('play',qv('pl',0)?0:1),'ctl');btn(r,'rec','REC',()=>devSet('rec',qv('rec',0)?0:1),'rec');btn(r,'arp','ARP',()=>devSet('arp',qv('arp',0)?0:1),'play');
-  r=row(S,'REC先');RT_NAMES.forEach((n,i)=>btn(r,'rt'+i,n,()=>devSet('rt',i),TONE_TC[i+1]));
-  r=row(S,'パッド');PM_NAMES.forEach((n,i)=>btn(r,'pm'+i,n,()=>devSet('pm',i),'play'));
+  r=row(S,'REC先',null,'fit');RT_NAMES.forEach((n,i)=>btn(r,'rt'+i,n,()=>devSet('rt',i),TONE_TC[i+1]));
+  r=row(S,'パッド');PM_NAMES.forEach((n,i)=>btn(r,'pm'+i,n,()=>devSet('pm',i),PM_TC[i]));
   r=row(S,'スケール');const sel=document.createElement('select');sel.className='pb t-play';SC_NAMES.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;sel.appendChild(o)});sel.onchange=()=>devSet('sc',+sel.value);r.appendChild(sel);pnEl.sc=sel;
-  r=row(S,'オクターブ');btn(r,'ocD','−',()=>devSet('oc',clampN(qv('oc',0)-1,-1,1)),'play');lab(r,'oc','OCT 0');btn(r,'ocU','＋',()=>devSet('oc',clampN(qv('oc',0)+1,-1,1)),'play');
-  r=row(S,'テンポ');[['bpm-10',-10],['bpm-1',-1]].forEach(([k,d])=>btn(r,k,String(d),()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200)),'ctl'));lab(r,'bpm','BPM');[['bpm+1',1],['bpm+10',10]].forEach(([k,d])=>btn(r,k,'+'+d,()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200)),'ctl'));
-  r=row(S,'音量');btn(r,'ovD','−',()=>devSet('ov',clampN(qv('ov',11)-1,0,16)),'ctl');lab(r,'ov','VOL');btn(r,'ovU','＋',()=>devSet('ov',clampN(qv('ov',11)+1,0,16)),'ctl');
+  r=row(S,'OCT',null,'fit');btn(r,'ocD','−',()=>devSet('oc',clampN(qv('oc',0)-1,-1,1)),'play');lab(r,'oc','+1');btn(r,'ocU','＋',()=>devSet('oc',clampN(qv('oc',0)+1,-1,1)),'play');
+  r=row(S,'テンポ',null,'fit');[['bpm-10',-10],['bpm-1',-1]].forEach(([k,d])=>btn(r,k,String(d),()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200)),'ctl'));lab(r,'bpm','120');[['bpm+1',1],['bpm+10',10]].forEach(([k,d])=>btn(r,k,'+'+d,()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200)),'ctl'));
+  r=row(S,'音量',null,'fit');btn(r,'ovD','−',()=>devSet('ov',clampN(qv('ov',11)-1,0,16)),'ctl');lab(r,'ov','11');btn(r,'ovU','＋',()=>devSet('ov',clampN(qv('ov',11)+1,0,16)),'ctl');
   // ミックス(ミュート・ソロはトラックの色、ライブFXは紫)
-  S=sec('ミックス','s-mix');r=row(S,'ミュート');TR_NAMES.forEach((n,j)=>btn(r,'mu'+j,n,()=>devSet('mu',qv('mu',0)^(1<<j)),TONE_TC[j]));
-  r=row(S,'ソロ');TR_NAMES.forEach((n,j)=>btn(r,'so'+j,n,()=>devSet('so',qv('so',0)^(1<<j)),TONE_TC[j]));
-  r=row(S,'ライブFX');FX_NAMES.forEach((n,i)=>{const b=btn(r,'fx'+i,n,null,'fx');
+  S=sec('ミックス','s-mix');r=row(S,'ミュート',null,'fit');TR_NAMES.forEach((n,j)=>btn(r,'mu'+j,n,()=>devSet('mu',qv('mu',0)^(1<<j)),TONE_TC[j]));
+  r=row(S,'ソロ',null,'fit');TR_NAMES.forEach((n,j)=>btn(r,'so'+j,n,()=>devSet('so',qv('so',0)^(1<<j)),TONE_TC[j]));
+  r=row(S,'ライブFX');FX_NAMES.forEach((n,i)=>{const b=btn(r,'fx'+i,n,null,FX_TC[i]);
     const dn=e=>{if(e&&e.preventDefault)e.preventDefault();const m=fxModeOf(e);b._m=m;if(m==='latch')fxMask^=1<<i;else{try{b.setPointerCapture(e.pointerId)}catch(_){}fxMask|=1<<i}pnFxUpd();devSet('fx',fxMask)};
     const up=()=>{if(b._m!=='hold'||!(fxMask&(1<<i)))return;b._m=null;fxMask&=~(1<<i);pnFxUpd();devSet('fx',fxMask)};b.addEventListener('pointerdown',dn);['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,up))});
   btn(r,'fxm','FX:自動',()=>{cfg.fxmode=cfg.fxmode==='auto'?'hold':(cfg.fxmode==='hold'?'latch':'auto');$('cfgFxmode').value=cfg.fxmode;kbSave();panelSync()},'fx');
@@ -478,9 +489,9 @@ function pnBuild(){if(pnBuilt)return;pnBuilt=true;const body=$('pnBody');
   const slider=(r,key,min,max,tc,fmt,get,set)=>{const sl=document.createElement('input');sl.type='range';sl.min=String(min);sl.max=String(max);sl.step='1';sl.className='ps t-'+tc;sl.value=String(min);const v=document.createElement('span');v.className='pv';v.textContent=fmt(min);
     sl.addEventListener('input',()=>{const n=+sl.value;v.textContent=fmt(n);if(n===sl._last)return;sl._last=n;set(n)});sl.addEventListener('pointerdown',()=>{sl._drag=1});['pointerup','pointercancel','lostpointercapture'].forEach(t=>sl.addEventListener(t,()=>{sl._drag=0}));
     pnSl[key]={sl,v,fmt,get};r.appendChild(sl);r.appendChild(v)};
-  S=sec('ミキサー','s-mixer');MIX_NAMES.forEach((n,t)=>{r=row(S,n,MIX_TC[t]);slider(r,'vol'+t,0,8,MIX_TC[t],x=>String(x),q=>q.v[t],x=>devSet('vol',t,x));slider(r,'pan'+t,-2,2,MIX_TC[t],x=>PANN[x+2],q=>q.pan[t],x=>devSet('pan',t,x))});
-  S=sec('エフェクト','s-fxk');FXK_NAMES.forEach((n,i)=>{r=row(S,n,'fx');slider(r,'fxv'+i,0,FXK_MAX[i],'fx',x=>i===4?DTN[x]:String(x),q=>q.fxv[i],x=>devSet('fxv',i,x))});
-  r=row(S,'WIDE','fx');WIDEN.forEach((n,i)=>btn(r,'wide'+i,n,()=>devSet('wide',i),'fx'));
+  S=sec('ミキサー','s-mixer');MIX_NAMES.forEach((n,t)=>{r=row(S,n,MIX_TC[t],'grid');slider(r,'vol'+t,0,8,MIX_TC[t],x=>String(x),q=>q.v[t],x=>devSet('vol',t,x));slider(r,'pan'+t,-2,2,MIX_TC[t],x=>PANN[x+2],q=>q.pan[t],x=>devSet('pan',t,x))});
+  S=sec('エフェクト','s-fxk');FXK_NAMES.forEach((n,i)=>{r=row(S,n,'fx','grid knob');slider(r,'fxv'+i,0,FXK_MAX[i],'fx',x=>i===4?DTN[x]:String(x),q=>q.fxv[i],x=>devSet('fxv',i,x))});
+  r=row(S,'WIDE','fx','fit');WIDEN.forEach((n,i)=>btn(r,'wide'+i,n,()=>devSet('wide',i),'fx'));
   // 音色
   S=sec('音色','s-tone');r=row(S,'枠');TONE_SLOTS.forEach((n,i)=>btn(r,'ts'+i,n,()=>toneSlotSel(i),TONE_TC[i]));
   r=row(S);r.className='pr ptabs';pnEl.toneCats=r;const ls=document.createElement('div');ls.className='pl';S.appendChild(ls);pnEl.toneList=ls;
