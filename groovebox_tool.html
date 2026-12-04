@@ -394,7 +394,7 @@ if(document.addEventListener){document.addEventListener('keydown',pcDown);docume
 // ---- 操作パネル(GBX 6): 本体の状態を Q で追いかけ、ボタンは T で「本体のボタンと同じ処理」をさせる。パッドは P(本体の物理パッドと同じ動き) ----
 //  名前表は本体のソース(tables.h SCNAME / b3_groove.ino FXL・PM・MIXN)と一致をテストで守る
 const SC_NAMES=['MAJOR','MINOR','DORIAN','MIXOLYD','PENT MAJ','PENT MIN','BLUES','HARM MIN','MIYAKO JP','YO JP','IN JP','RYUKYU JP','PELOG BALI','HIJAZ ARAB','BHAIRAV IN','WHOLE TONE','HUNGARIAN','LYDIAN','PHRYGIAN'];
-const PM_TC=['drum','play','play','smp','smp'],PAD_KINDS=[['DRUMS',0,'drum'],['SAMPLES',3,'smp']],KB_NAMES=['KEYS','SMP KEYS'],KB_TC=['play','smp'],FX_TC=['fx','fx','fx','fx','fx','fx','drum','bass'];      // パッド種別とライブFXの色(DRUMS=ドラム / KEYS・SPLIT=パッドの鍵盤 / SAMPLES・SMP KEYS=サンプル。-DR=ドラムを抜く / -BS=ベースを抜く)
+const songKeys=[],NOTEN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],CHM_NAMES=['MONO','CHORD','ARP'],PM_TC=['drum','play','play','smp','smp'],PAD_KINDS=[['DRUMS',0,'drum'],['SAMPLES',3,'smp']],KB_NAMES=['KEYS','SMP KEYS'],KB_TC=['play','smp'],FX_TC=['fx','fx','fx','fx','fx','fx','drum','bass'];      // パッド種別とライブFXの色(DRUMS=ドラム / KEYS・SPLIT=パッドの鍵盤 / SAMPLES・SMP KEYS=サンプル。-DR=ドラムを抜く / -BS=ベースを抜く)
 const MIX_NAMES=['DRUM','BASS','CHRD','LEAD','PAD'],MIX_TC=['drum','bass','chrd','lead','play'],FXK_NAMES=['DIST','CRSH','FILT','DLY','D.TM','REV'],FXK_MAX=[3,3,8,4,3,4],DTN=['1/16','1/8','1/8.','1/4'],WIDEN=['OFF','DLY','DLY+REV'],PANN=['L2','L1','C','R1','R2'];     // MIXページとFXページの名前・範囲(本体の MIXN / FXN / FXMAX / DTN / WIDEN / PANN と一致をテストで守る)
 const FX_NAMES=['DLY','FLT','REV','DST','CRS','DUB','-DR','-BS'],PM_NAMES=['DRUMS','KEYS','SPLIT','SAMPLES','SMP KEYS'],TR_NAMES=['DRUM','BASS','CHRD','LEAD'],RT_NAMES=['BASS','CHRD','LEAD'];
 // 音色・キット・サンプルの名前とカテゴリ(tables.h の INST / INST_CAT / ICATN / KNAME / KIT_CAT / KCATN と samples.h の SMPNAME から。一致はテストで守る。番号は本体に保存される番号)
@@ -403,11 +403,11 @@ const KIT_NAMES=["808","909","ACOUSTIC","LO-FI","ROCK","8-BIT","LATIN","TAIKO","
 let devQs=null,devNames=null,devNameKey='',devFails=0,devTimer=null,fxMask=0,panelOpen=false,pnBuilt=false,toneSlot=1,toneInit=false;const devTouch={},pnBtns={},pnEl={},pnSl={},toneCat=[0,0,0,0,0,0],pnTone={cats:[],items:[]};
 function parseQ(l){const m={};String(l).split(' ').slice(1).forEach(t=>{const i=t.indexOf('=');if(i>0)m[t.slice(0,i)]=t.slice(i+1)});
   const n=k=>m[k]===undefined?NaN:+m[k],L=k=>m[k]===undefined?[]:m[k].split(',').map(Number);
-  return{gb:n('gb'),rm:n('rm')||0,pg:n('pg'),pl:n('pl'),rec:n('rec'),rt:n('rt'),ci:n('ci'),pm:n('pm'),sc:n('sc'),oc:n('oc'),arp:n('arp'),mu:n('mu'),so:n('so'),fx:n('fx'),bpm:n('bpm'),ov:n('ov'),ps:n('ps'),pn:n('pn'),ky:n('ky'),sp:n('sp'),v:L('v'),in:L('in'),sb:n('sb'),sk:n('sk'),pan:L('pan'),wide:n('wide'),fxv:L('fxv'),kb:n('kb')}}
+  return{gb:n('gb'),rm:n('rm')||0,pg:n('pg'),pl:n('pl'),rec:n('rec'),rt:n('rt'),ci:n('ci'),pm:n('pm'),sc:n('sc'),oc:n('oc'),arp:n('arp'),mu:n('mu'),so:n('so'),fx:n('fx'),bpm:n('bpm'),ov:n('ov'),ps:n('ps'),pn:n('pn'),ky:n('ky'),sp:n('sp'),v:L('v'),in:L('in'),sb:n('sb'),sk:n('sk'),pan:L('pan'),wide:n('wide'),fxv:L('fxv'),kb:n('kb'),swg:n('swg'),ss:n('ss'),cl:n('cl'),la:n('la'),lb:n('lb'),tm:n('tm')}}
 const fxModeOf=e=>cfg.fxmode==='hold'||cfg.fxmode==='latch'?cfg.fxmode:(e&&e.pointerType==='mouse'?'latch':'hold');       // 自動: マウスは切替(同時押しできないので)、タッチ・ペンは押している間
 const qOk=()=>!!(devQs&&devQs.gb===1&&!devQs.rm),qv=(k,d)=>qOk()?devQs[k]:d;
 // 楽観的に画面へ先に反映(触ってから600msは、本体から来た同じ項目の値で上書きしない)
-function devOpt(k,v){const q=devQs;if(!q||q.gb!==1||k==='pv')return;const f=k==='play'?'pl':(k==='vol'?'v':(k==='inst'?'in':k));devTouch[f]=Date.now();if(k==='vol')q.v[v[0]]=v[1];else if(k==='pan')q.pan[v[0]]=v[1];else if(k==='fxv')q.fxv[v[0]]=v[1];else if(k==='inst')q['in'][v[0]]=v[1];else q[f]=v[0]}
+function devOpt(k,v){const q=devQs;if(!q||q.gb!==1||k==='pv'||k==='key')return;const f=({play:'pl',vol:'v',inst:'in',swing:'swg',click:'cl'})[k]||k;devTouch[f]=Date.now();if(k==='vol')q.v[v[0]]=v[1];else if(k==='pan')q.pan[v[0]]=v[1];else if(k==='fxv')q.fxv[v[0]]=v[1];else if(k==='inst')q['in'][v[0]]=v[1];else q[f]=v[0]}
 function devSet(key,...vals){if(!kbVer6||!writer)return Promise.resolve(false);devOpt(key,vals);panelSync();
   return devReq(['T',key,...vals].join(' '),/^(OK|ERR)/,1200).then(r=>{if(r!=='OK'){toast('機器: '+r);for(const k in devTouch)delete devTouch[k]}return r==='OK'}).catch(e=>{toast('操作できませんでした ('+e.message+')');for(const k in devTouch)delete devTouch[k];return false})}
 async function devPoll(){if(!kbVer6||!kbConn||busy||curTab!=='Play')return;
@@ -434,9 +434,9 @@ function pnMeasure(){if(!PL||PL.panelMode!=='bottom'||$('kbPanel').hidden||pnRe>
   if(h>40&&Math.abs(h-pnHint)>6){pnHint=h;pnRe++;kbRelayout();pnRe=0}}
 function pnFxUpd(){for(let i=0;i<8;i++){const b=pnBtns['fx'+i];if(b)b.classList.toggle('on',!!(fxMask&(1<<i)))}}
 function panelSync(){const q=devQs,ok=qOk();
-  $('pnState').textContent=!kbVer6?'':(!q?'本体に問い合わせ中…':(q.gb!==1?'本体でGROOVE BOXを開いてください':(q.rm?'WAV書き出し中(操作できません)':(q.sp?'試聴中 ':'')+'ページ'+(q.pg+1)+' ・ 小節 '+(Math.floor(q.ps/16)+1)+'/'+q.pn+' ・ KEY '+['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][q.ky%12])));
+  $('pnState').textContent=!kbVer6?'':(!q?'本体に問い合わせ中…':(q.gb!==1?'本体でGROOVE BOXを開いてください':(q.rm?'WAV書き出し中(操作できません)':(q.sp?'試聴中 ':'')+'ページ'+(q.pg+1)+' ・ 小節 '+(Math.floor(q.ps/16)+1)+'/'+q.pn+' ・ KEY '+NOTEN[q.ky%12])));
   if(!pnBuilt)return;
-  for(const k in pnBtns)pnBtns[k].disabled=!ok;pnEl.sc.disabled=!ok;pnBtns.fxm.disabled=false;pnBtns.fxm.textContent='FX:'+({auto:'自動',hold:'押す間',latch:'切替'})[cfg.fxmode];
+  for(const k in pnBtns)pnBtns[k].disabled=!ok;pnEl.sc.disabled=!ok;pnBtns.fxm.disabled=false;pnEl.ss.disabled=!ok;pnBtns.fxm.textContent='FX:'+({auto:'自動',hold:'押す間',latch:'切替'})[cfg.fxmode];
   const on=(k,f)=>pnBtns[k].classList.toggle('on',!!f);
   for(const k in pnSl){const o=pnSl[k];o.sl.disabled=!ok;if(ok&&!o._drag&&!o.sl._drag){const x=o.get(q);if(Number.isFinite(x)){o.sl.value=String(x);o.sl._last=x;o.v.textContent=o.fmt(x)}}}
   for(let i=0;i<3;i++)on('wide'+i,ok&&q.wide===i);
@@ -444,6 +444,9 @@ function panelSync(){const q=devQs,ok=qOk();
   for(let i=0;i<3;i++)on('rt'+i,ok&&q.rt===i);PAD_KINDS.forEach(k=>on('pm'+k[1],ok&&q.pm===k[1]));for(let i=0;i<2;i++){on('kb'+i,ok&&q.kb===i);if(ok&&Number.isNaN(q.kb))pnBtns['kb'+i].disabled=true}      // 鍵盤の音(kb)を知らない古いファームでは、鍵盤のボタンは押せない
   pnEl.pmx.textContent=ok&&!PAD_KINDS.some(k=>k[1]===q.pm)&&PM_NAMES[q.pm]?'本体: '+PM_NAMES[q.pm]:'';
   for(let j=0;j<4;j++){on('mu'+j,ok&&(q.mu>>j)&1);on('so'+j,ok&&(q.so>>j)&1)}
+  for(let i=0;i<4;i++)on('swg'+i,ok&&q.swg===i);for(let i=0;i<3;i++)on('tm'+i,ok&&q.tm===i);on('click',ok&&q.cl===1);      // 曲の設定(C-2)
+  if(ok){pnEl.key.textContent=NOTEN[((q.ky%12)+12)%12];if(Number.isFinite(q.ss))pnEl.ss.value=String(q.ss);pnEl.la.textContent=Number.isFinite(q.la)?String(q.la):'1';pnEl.lb.textContent=Number.isFinite(q.lb)?String(q.lb):String(q.pn)}
+  if(ok&&Number.isNaN(q.swg)){songKeys.forEach(k=>pnBtns[k].disabled=true);pnEl.ss.disabled=true}      // C-2 の項目(swg=など)を知らない古いファームでは押せない
   if(ok){pnEl.sc.value=String(q.sc);pnEl.oc.textContent=(q.oc>0?'+':'')+q.oc;pnEl.bpm.textContent=String(q.bpm);pnEl.ov.textContent=String(q.ov)}pnFxUpd();
   if(ok&&!toneInit){toneInit=true;for(let i=0;i<6;i++)if(q['in'][i]>=0)toneCat[i]=toneCatTab(i)[q['in'][i]];toneRender()}else toneMark()}
 // ---- 音色の選択(B-2/B-3): 枠 → カテゴリのタブ → 一覧。選ぶと T inst のあと T pv で本体が試聴する(SOUNDページと同じ音) ----
@@ -479,10 +482,18 @@ function pnBuild(){if(pnBuilt)return;pnBuilt=true;const body=$('pnBody');
   r=row(S,'REC先',null,'fit');RT_NAMES.forEach((n,i)=>btn(r,'rt'+i,n,()=>devSet('rt',i),TONE_TC[i+1]));
   r=row(S,'パッド');PAD_KINDS.forEach(([n,pm,tc])=>btn(r,'pm'+pm,n,()=>devSet('pm',pm),tc));lab(r,'pmx','');pnEl.pmx.className='pv pmx';      // パッドは2種類(DRUMS / SAMPLES)。本体のSELECTで KEYS・SPLIT・SMP KEYS にしているときは、どちらも点かず「本体: KEYS」と小さく出す
   r=row(S,'鍵盤');KB_NAMES.forEach((n,i)=>btn(r,'kb'+i,n,()=>devSet('kb',i),KB_TC[i]));      // 鍵盤(画面の鍵盤・MIDI鍵盤)が鳴らす音: KEYS=PKEYの音色 / SMP KEYS=SAMPLEで選んだサンプル。パッドの種類とは別
-  r=row(S,'スケール');const sel=document.createElement('select');sel.className='pb t-play';SC_NAMES.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;sel.appendChild(o)});sel.onchange=()=>devSet('sc',+sel.value);r.appendChild(sel);pnEl.sc=sel;
+  r=row(S,'PADスケール');const sel=document.createElement('select');sel.className='pb t-play';SC_NAMES.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;sel.appendChild(o)});sel.onchange=()=>devSet('sc',+sel.value);r.appendChild(sel);pnEl.sc=sel;
   r=row(S,'OCT',null,'fit');btn(r,'ocD','−',()=>devSet('oc',clampN(qv('oc',0)-1,-1,1)),'play');lab(r,'oc','+1');btn(r,'ocU','＋',()=>devSet('oc',clampN(qv('oc',0)+1,-1,1)),'play');
   r=row(S,'テンポ',null,'fit');[['bpm-10',-10],['bpm-1',-1]].forEach(([k,d])=>btn(r,k,String(d),()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200)),'ctl'));lab(r,'bpm','120');[['bpm+1',1],['bpm+10',10]].forEach(([k,d])=>btn(r,k,'+'+d,()=>devSet('bpm',clampN(qv('bpm',120)+d,50,200)),'ctl'));
   r=row(S,'音量',null,'fit');btn(r,'ovD','−',()=>devSet('ov',clampN(qv('ov',11)-1,0,16)),'ctl');lab(r,'ov','11');btn(r,'ovU','＋',()=>devSet('ov',clampN(qv('ov',11)+1,0,16)),'ctl');
+  // 曲(C-2): 本体のMIXページ右画面のうち、ツールに無かったもの(スウィング・キー・曲のスケール・クリック・ループ)。BARS と STYLE は入れない
+  S=sec('曲','s-song');songKeys.length=0;const sbtn=(r,k,t,f,tc)=>{songKeys.push(k);return btn(r,k,t,f,tc)};
+  r=row(S,'スウィング',null,'fit');for(let i=0;i<4;i++)sbtn(r,'swg'+i,String(i),()=>devSet('swing',i),'ctl');
+  r=row(S,'キー',null,'fit');sbtn(r,'keyD','−',()=>devSet('key',-1),'ctl');lab(r,'key','C');sbtn(r,'keyU','＋',()=>devSet('key',1),'ctl');      // 半音ずつ。曲全体の音符とコードが動く(UNDOできる)
+  r=row(S,'曲スケール');const ssel=document.createElement('select');ssel.className='pb t-ctl';SC_NAMES.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;ssel.appendChild(o)});ssel.onchange=()=>devSet('ss',+ssel.value);r.appendChild(ssel);pnEl.ss=ssel;
+  r=row(S,'クリック',null,'fit');sbtn(r,'click','ON / OFF',()=>devSet('click',qv('cl',0)?0:1),'ctl');
+  r=row(S,'ループA',null,'fit');sbtn(r,'laD','−',()=>devSet('la',clampN(qv('la',1)-1,1,qv('pn',1))),'ctl');lab(r,'la','1');sbtn(r,'laU','＋',()=>devSet('la',clampN(qv('la',1)+1,1,qv('pn',1))),'ctl');
+  r=row(S,'ループB',null,'fit');sbtn(r,'lbD','−',()=>devSet('lb',clampN(qv('lb',1)-1,1,qv('pn',1))),'ctl');lab(r,'lb','1');sbtn(r,'lbU','＋',()=>devSet('lb',clampN(qv('lb',1)+1,1,qv('pn',1))),'ctl');
   // ミックス(ミュート・ソロはトラックの色、ライブFXは紫)
   S=sec('ミックス','s-mix');r=row(S,'ミュート',null,'fit');TR_NAMES.forEach((n,j)=>btn(r,'mu'+j,n,()=>devSet('mu',qv('mu',0)^(1<<j)),TONE_TC[j]));
   r=row(S,'ソロ',null,'fit');TR_NAMES.forEach((n,j)=>btn(r,'so'+j,n,()=>devSet('so',qv('so',0)^(1<<j)),TONE_TC[j]));
@@ -502,6 +513,7 @@ function pnBuild(){if(pnBuilt)return;pnBuilt=true;const body=$('pnBody');
   S=sec('音色','s-tone');r=row(S,'枠','', 'tslots');TONE_SLOTS.forEach((n,i)=>{btn(r,'ts'+i,n,()=>toneSlotSel(i),TONE_TC[i]).className+=' ts'});
   r=row(S);r.className='pr ptabs';pnEl.toneCats=r;const ls=document.createElement('div');ls.className='pl';S.appendChild(ls);pnEl.toneList=ls;
   toneRender();
+  r=row(S,'CHRD演奏',null,'fit');CHM_NAMES.forEach((n,i)=>songKeys.push('tm'+i)&&btn(r,'tm'+i,n,()=>devSet('tm',i),'chrd'));      // CHRDの演奏モード。BASSとLEADには演奏モードが無い(エンジンが使わない)ので付けない
   $('kbPanelBtn').onclick=()=>{panelOpen=!panelOpen;pnLayout()}}
 // ---- タブ / 全画面 / 画面を消さない / 通知 ----
 const TABS=['Play','Songs','Lyrics','Export','Log'];let curTab='Play',fsOn=false,wl=null;
