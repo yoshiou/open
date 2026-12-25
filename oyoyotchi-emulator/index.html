@@ -1,23 +1,32 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oyoyotchi Emulator</title>
-<style>body{font-family:sans-serif;background:#222;color:#eee;text-align:center;touch-action:manipulation}canvas{width:min(46vw,384px);image-rendering:pixelated;background:#000;margin:4px}
-.turn #c0{transform:rotate(-90deg)}.turn #c1{transform:rotate(90deg)}.turn{padding:70px 0}button,select{font-size:16px;padding:10px;margin:3px;user-select:none}</style>
-<h1>Oyoyotchi Emulator</h1>
-<select id="fw"><option value="oyoyotchi">Oyoyotchi the Groove Box</option><option value="wide">サンプル: 1人・横長の1画面</option><option value="facing">サンプル: 2人対向</option><option value="side">サンプル: 2人並列</option></select>
-<button id="go">スタート</button> <label><input type="checkbox" id="turn">画面を各プレイヤー向きに表示</label>
-<div id="scr"><canvas id="c0" width="128" height="64"></canvas><canvas id="c1" width="128" height="64"></canvas></div>
-<div id="pad"></div><p id="help"></p>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oyoyotchi Emulator</title>
+<style>body{font-family:sans-serif;background:#222;color:#eee;text-align:center;margin:8px}a{color:#8cf}
+#dev{position:relative;width:min(96vw,720px);aspect-ratio:100/78;margin:8px auto;background:#46555c;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}
+#dev>*{position:absolute;transform:translate(-50%,-50%);margin:0;padding:0}canvas{width:29%;top:36.7%;background:#000;image-rendering:pixelated;border:2px solid #234}
+#dev button{width:9%;aspect-ratio:1;border-radius:50%;border:3px solid #bbb;background:#111;color:#fff;font-size:clamp(8px,1.6vw,12px);line-height:1.1;white-space:nowrap;cursor:pointer}
+#dev button.on{background:#c33}#dev button.sh{border-radius:6px;background:#a33}#dev button.sh.on{background:#f66}small{display:block;color:#fc6}#go{font-size:18px;padding:8px 32px}</style>
+<h1>Oyoyotchi the Groove Box</h1>
+<button id="go">Start</button>
+<div id="dev"><canvas id="c0" width="128" height="64" style="left:34.35%"></canvas><canvas id="c1" width="128" height="64" style="left:65.65%"></canvas></div>
+<p>Press A or START on the title screen. Hold L1 + R1 (Q + O) to return to it.<br>Shift + click holds a button down; click it again to release it. Enter also works as START.</p>
+<p>Manual: <a href="../MANUAL.en.md">English</a> | <a href="../MANUAL.md" lang="ja">日本語</a><br>
+Tutorial: <a href="../TUTORIAL_ALIEN_TECHNO.en.md">English</a> | <a href="../TUTORIAL_ALIEN_TECHNO.md" lang="ja">日本語</a><br>
+<a href="https://github.com/yoshiou/oyoyotchi">Source on GitHub</a></p>
 <script>
-const KEYS=[['L1','KeyQ',6],['ZL','KeyE',7],['ZR','KeyO',5],['R1','KeyP',4],['↑','KeyW',9],['↓','KeyS',12],['←','KeyA',11],['→','KeyD',10],['X','KeyI',14],['Y','KeyJ',15],['B','KeyK',27],['A','KeyL',26],['SELECT','KeyC',8],['−','KeyV',25],['＋','KeyN',24],['START','Enter',13]];
-const HELP={oyoyotchi:'A / START で GROOVE BOX。L1+R1 長押しでタイトルへ。',wide:'← → でバーを動かす。',facing:'左の人は − 、右の人は ＋ を連打。終了後は SELECT か START。',side:'左の人は WASD、右の人は I J K (下) L。終了後は SELECT か START。'};
-let x,ctx,next=0,held=new Set(),id=0;
-const set=(p,d)=>{if(x)x.button(p,d)};
-for(const [n,k,p] of KEYS){const b=document.createElement('button');b.textContent=n+' ('+k.replace('Key','')+')';b.onpointerdown=()=>set(p,1);b.onpointerup=b.onpointerleave=b.onpointercancel=()=>set(p,0);pad.append(b)}
-for(const t of ['keydown','keyup'])addEventListener(t,e=>{const k=KEYS.find(k=>k[1]===e.code);if(k){e.preventDefault();set(k[2],t==='keydown'?1:0)}});
+// name, key, GPIO, x and y in mm on the 100 x 78 board
+const KEYS=[['L1','Q',6,9,5.5],['ZL','E',7,27.6,5.5],['ZR','U',5,72.4,5.5],['R1','O',4,91,5.5],
+['↑','W',9,18,48],['↓','S',12,18,70],['←','A',11,7,59],['→','D',10,29,59],
+['X','I',14,82,48],['Y','J',15,71,59],['B','K',27,82,70],['A','L',26,93,59],
+['−','G',25,43,52],['＋','H',24,57,52],['SELECT','B',8,43,64],['START','N',13,57,64]];
+let x,ctx,next=0,id=0;const fw={value:'oyoyotchi'},btn={};
+const set=(p,d)=>{btn[p].classList.toggle('on',!!d);if(x)x.button(p,d?1:0)};
+for(const [n,k,p,X,Y] of KEYS){const b=btn[p]=document.createElement('button');b.innerHTML=n+'<small>'+k+'</small>';
+ b.style.left=X+'%';b.style.top=Y/.78+'%';if(Y<10)b.className='sh';let latch=false;
+ b.onpointerdown=e=>{e.preventDefault();if(latch){latch=false;set(p,0)}else{latch=e.shiftKey;set(p,1)}};
+ b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{if(!latch)set(p,0)};b.oncontextmenu=e=>e.preventDefault();dev.append(b)}
+for(const t of ['keydown','keyup'])addEventListener(t,e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=KEYS.find(k=>'Key'+k[1]===e.code||(k[0]==='START'&&e.code==='Enter'));if(k){e.preventDefault();set(k[2],t==='keydown')}});
 addEventListener('blur',()=>KEYS.forEach(k=>set(k[2],0)));
-turn.onchange=()=>scr.className=turn.checked?'turn':'';
-fw.onchange=()=>{x=null;turn.checked=fw.value==='facing';turn.onchange();help.textContent=HELP[fw.value];id++};
-help.textContent=HELP.oyoyotchi;
-go.onclick=async()=>{const me=++id,name=fw.value;x=null;ctx=ctx||new AudioContext({latencyHint:'interactive'});ctx.resume();go.blur();
+go.onclick=async()=>{const me=++id,name=fw.value;x=null;ctx=ctx||new AudioContext({latencyHint:'interactive'});ctx.resume();go.blur();go.textContent='Restart';
  const mod=await WebAssembly.compile(await(await fetch(name+'.wasm')).arrayBuffer()),imp={};
  for(const i of WebAssembly.Module.imports(mod))(imp[i.module]??={})[i.name]=()=>0;
  const w=(await WebAssembly.instantiate(mod,imp)).exports;w._initialize();
