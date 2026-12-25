@@ -1,16 +1,21 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oyoyotchi Emulator</title>
 <style>body{font-family:sans-serif;background:#222;color:#eee;text-align:center;margin:8px}a{color:#8cf}
 #dev{position:relative;width:min(96vw,720px);aspect-ratio:100/78;margin:8px auto;background:#46555c;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}
-#dev>*{position:absolute;transform:translate(-50%,-50%);margin:0;padding:0}canvas{width:29%;top:36.7%;background:#000;image-rendering:pixelated;border:2px solid #234}
+#dev>*{position:absolute;transform:translate(-50%,-50%);margin:0;padding:0}canvas{width:43.5%;top:34.6%;background:#000;image-rendering:pixelated;border:2px solid #234}
 #dev button{width:9%;aspect-ratio:1;border-radius:50%;border:3px solid #bbb;background:#111;color:#fff;font-size:clamp(8px,1.6vw,12px);line-height:1.1;white-space:nowrap;cursor:pointer}
-#dev button.on{background:#c33}#dev button.sh{border-radius:6px;background:#a33}#dev button.sh.on{background:#f66}small{display:block;color:#fc6}#go{font-size:18px;padding:8px 32px}</style>
+#dev button.on{background:#c33}#dev button.sh{border-radius:6px;background:#a33}#dev button.sh.on{background:#f66}small{display:block;color:#fc6}#go{font-size:18px;padding:8px 32px}
+#wrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:16px}#left{width:min(96vw,720px)}#left #dev{width:100%}
+#docs{width:min(96vw,640px)}#docs nav button{margin:2px;padding:6px 10px;cursor:pointer}#docs nav button.on{background:#8cf}
+#doc{height:75vh;overflow:auto;text-align:left;background:#fff;color:#222;border-radius:8px;padding:0 16px;font-size:14px;line-height:1.6}
+#doc a{color:#06c}#doc table{display:block;overflow-x:auto;border-collapse:collapse}#doc td,#doc th{border:1px solid #ccc;padding:2px 6px}#doc pre{overflow-x:auto;background:#eee;padding:8px}#doc code{background:#eee}</style>
 <h1>Oyoyotchi the Groove Box</h1>
+<div id="wrap"><div id="left">
 <button id="go">Start</button>
-<div id="dev"><canvas id="c0" width="128" height="64" style="left:34.35%"></canvas><canvas id="c1" width="128" height="64" style="left:65.65%"></canvas></div>
+<div id="dev"><canvas id="c0" width="128" height="64" style="left:27.6%"></canvas><canvas id="c1" width="128" height="64" style="left:72.4%"></canvas></div>
 <p>Press A or START on the title screen. Hold L1 + R1 (Q + O) to return to it.<br>Shift + click holds a button down; click it again to release it. Enter also works as START.</p>
-<p>Manual: <a href="../MANUAL.en.md">English</a> | <a href="../MANUAL.md" lang="ja">日本語</a><br>
-Tutorial: <a href="../TUTORIAL_ALIEN_TECHNO.en.md">English</a> | <a href="../TUTORIAL_ALIEN_TECHNO.md" lang="ja">日本語</a><br>
-<a href="https://github.com/yoshiou/oyoyotchi">Source on GitHub</a></p>
+<p><a href="https://github.com/yoshiou/oyoyotchi">Source on GitHub</a></p></div>
+<div id="docs"><nav></nav><div id="doc" tabindex="0"></div></div></div>
+<script src="marked.min.js"></script>
 <script>
 // name, key, GPIO, x and y in mm on the 100 x 78 board
 const KEYS=[['L1','Q',6,9,5.5],['ZL','E',7,27.6,5.5],['ZR','U',5,72.4,5.5],['R1','O',4,91,5.5],
@@ -41,4 +46,18 @@ go.onclick=async()=>{const me=++id,name=fw.value;x=null;ctx=ctx||new AudioContex
    for(let y=0;y<64;y++)for(let X=0;X<128;X++){const on=m[X+(y>>3)*128]>>(y&7)&1,o=(y*128+X)*4;im.data.set(on?(y<16?[255,215,0,255]:[90,180,255,255]):[0,0,0,255],o)}g.putImageData(im,0,0)}
   if(performance.now()-saved>2000){saved=performance.now();try{localStorage.setItem(key,JSON.stringify([...eep()]))}catch{}}
   requestAnimationFrame(tick)};tick()};
+const DOCS={'MANUAL.en.md':'Manual','MANUAL.md':'マニュアル','TUTORIAL_ALIEN_TECHNO.en.md':'Tutorial','TUTORIAL_ALIEN_TECHNO.md':'チュートリアル'};
+const RAW='https://raw.githubusercontent.com/yoshiou/oyoyotchi/main/docs/',tabs={};let want;
+const slug=t=>t.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}_\- ]/gu,'').replace(/ /g,'-');
+async function show(f){want=f;for(const k in tabs)tabs[k].className=k===f?'on':'';doc.textContent='Loading…';let md;
+ // the folder above first, then the copy on GitHub
+ for(const u of ['../'+f,RAW+f])try{const r=await fetch(u);if(r.ok){md=await r.text();break}}catch{}
+ if(want!==f)return;
+ if(md===undefined){doc.innerHTML='<p><a target="_blank" href="https://github.com/yoshiou/oyoyotchi/tree/main/docs">Read the documents on GitHub</a></p>';return}
+ doc.innerHTML=marked.parse(md);doc.scrollTop=0;const seen={};
+ for(const h of doc.querySelectorAll('h1,h2,h3,h4')){const g=slug(h.textContent),n=seen[g]||0;seen[g]=n+1;h.id=n?g+'-'+n:g}}
+doc.onclick=e=>{const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href');
+ if(DOCS[h]){e.preventDefault();show(h)}else if(h[0]==='#'){e.preventDefault();document.getElementById(decodeURIComponent(h.slice(1)))?.scrollIntoView({block:'nearest'})}else a.target='_blank'};
+for(const f in DOCS){const b=tabs[f]=document.createElement('button');b.textContent=DOCS[f];b.onclick=()=>{b.blur();show(f)};document.querySelector('#docs nav').append(b)}
+show('MANUAL.en.md');
 </script></html>
